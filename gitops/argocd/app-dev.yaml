@@ -14,7 +14,7 @@ spec:
         - values.yaml
         - values-dev.yaml
   destination:
-    server: 'https://<aks-dev-api-server>'
+    server: 'https://pds-aks-dev-t7i0iy28.hcp.uksouth.azmk8s.io:443'
     namespace: incident-dev
   syncPolicy:
     automated:
