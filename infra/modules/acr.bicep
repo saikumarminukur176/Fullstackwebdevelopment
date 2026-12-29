@@ -22,10 +22,6 @@ resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
         days: 30
         status: 'enabled'
       }
-      trustPolicy: {
-        type: 'Notary'
-        status: 'enabled'
-      }
     }
   }
 }

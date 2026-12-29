@@ -48,4 +48,8 @@ az deployment group create `
     --template-file $templateFile `
     --parameters $paramFile
 
+if ($LASTEXITCODE -ne 0) {
+    throw "Bicep deployment failed with exit code $LASTEXITCODE."
+}
+
 Write-Host "Deployment complete. Next step: install ArgoCD on AKS and apply gitops/argocd/*.yaml." -ForegroundColor Cyan
