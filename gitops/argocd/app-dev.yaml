@@ -6,9 +6,9 @@ metadata:
 spec:
   project: pds-incident-platform
   source:
-    repoURL: 'https://dev.azure.com/BicepTeam/FullStackWebDevelopment/_git/gitops-manifests'
+    repoURL: 'https://github.com/saikumarminukur176/Fullstackwebdevelopment.git'
     targetRevision: main
-    path: charts/incident-api
+    path: gitops/charts/incident-api
     helm:
       valueFiles:
         - values.yaml

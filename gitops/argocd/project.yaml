@@ -6,6 +6,7 @@ metadata:
 spec:
   description: PDS Mock Incident API GitOps project
   sourceRepos:
+    - 'https://github.com/saikumarminukur176/Fullstackwebdevelopment.git'
     - 'https://dev.azure.com/BicepTeam/FullStackWebDevelopment/_git/gitops-manifests'
   destinations:
     - namespace: 'incident-dev'
