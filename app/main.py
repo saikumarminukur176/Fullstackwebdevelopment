@@ -1,7 +1,9 @@
+from pathlib import Path
 import time
 from typing import List
 
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import FileResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
 
@@ -58,6 +60,14 @@ async def prometheus_middleware(request, call_next):
     REQUEST_COUNT.labels(request.method, endpoint, str(response.status_code)).inc()
     REQUEST_LATENCY.labels(request.method, endpoint).observe(elapsed)
     return response
+
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def index():
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health", tags=["ops"])

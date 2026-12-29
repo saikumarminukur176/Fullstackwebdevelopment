@@ -50,6 +50,18 @@ pds-mock-gitops/
 
 ## Quick Start (Local)
 
+### Option 1: Docker Compose (Full-Stack App + Prometheus)
+```bash
+docker compose up --build
+```
+Then visit:
+- `http://127.0.0.1:8000/` — Incident Dashboard UI
+- `http://127.0.0.1:8000/docs` — Swagger UI
+- `http://127.0.0.1:8000/health` — Liveness probe
+- `http://127.0.0.1:8000/metrics` — Prometheus metrics
+- `http://127.0.0.1:9090/` — Local Prometheus UI (scraping `api:8000/metrics`)
+
+### Option 2: Python Virtualenv
 ```bash
 cd app
 python3 -m venv .venv
@@ -59,11 +71,6 @@ ruff check .
 pytest --cov=. --cov-report=xml:coverage.xml
 uvicorn main:app --reload --port 8000
 ```
-
-Then visit:
-- `http://127.0.0.1:8000/docs` — Swagger UI
-- `http://127.0.0.1:8000/health` — Liveness probe
-- `http://127.0.0.1:8000/metrics` — Prometheus metrics
 
 ## Wiring to Real Azure DevOps, ACR, AKS & ArgoCD
 

@@ -5,6 +5,12 @@ from main import app
 client = TestClient(app)
 
 
+def test_index_ui():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "PDS Incident Dashboard" in response.text
+
+
 def test_health():
     response = client.get("/health")
     assert response.status_code == 200

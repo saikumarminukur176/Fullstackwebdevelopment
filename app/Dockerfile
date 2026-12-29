@@ -17,6 +17,7 @@ RUN groupadd --system appgroup && useradd --system --gid appgroup --home /app ap
 WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY main.py config.py ./
+COPY static ./static
 
 USER appuser
 EXPOSE 8000
