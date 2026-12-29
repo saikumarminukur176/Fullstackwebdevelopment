@@ -9,7 +9,7 @@ spec:
     - 'https://dev.azure.com/BicepTeam/FullStackWebDevelopment/_git/gitops-manifests'
   destinations:
     - namespace: 'incident-dev'
-      server: 'https://<aks-dev-api-server>'
+      server: 'https://pds-aks-dev-t7i0iy28.hcp.uksouth.azmk8s.io:443'
     - namespace: 'incident-test'
       server: 'https://<aks-test-api-server>'
   clusterResourceWhitelist:

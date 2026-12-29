@@ -2,7 +2,7 @@ replicaCount: 1
 
 image:
   tag: "1.0.0"
-  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  digest: "sha256:8cba826776ba499dfd891846a2fdd499e10920be977e6cf5089bbcbefcc1b2bf"
 
 env:
   APP_ENVIRONMENT: "dev"
