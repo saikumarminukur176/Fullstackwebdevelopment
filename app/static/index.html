@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDS Incident Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --low: #38bdf8;
+      --medium: #eab308;
+      --high: #f97316;
+      --critical: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin: 0.25rem 0 0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .card h2 {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.55rem 0.65rem;
+      margin-bottom: 0.9rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+    button {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    .incident {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-bottom: 0.75rem;
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .incident-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+    .badge.low { background: var(--low); }
+    .badge.medium { background: var(--medium); }
+    .badge.high { background: var(--high); }
+    .badge.critical { background: var(--critical); color: #fff; }
+    .desc { color: var(--muted); font-size: 0.88rem; margin: 0.35rem 0 0; }
+    .meta { color: var(--muted); font-size: 0.78rem; margin-top: 0.35rem; }
+    .links {
+      margin-top: 1.5rem;
+      display: flex;
+      gap: 1rem;
+      font-size: 0.85rem;
+    }
+    .links a { color: var(--accent); text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+    #error { color: var(--critical); font-size: 0.85rem; margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>PDS Incident Dashboard</h1>
+        <p class="subtitle">Full-stack FastAPI + GitOps Dev Environment</p>
+      </div>
+      <div class="status-pill">
+        <span class="dot" id="health-dot"></span>
+        <span id="health-text">Checking API...</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Log New Incident</h2>
+        <form id="incident-form">
+          <label for="title">Title</label>
+          <input id="title" required minlength="3" maxlength="120" placeholder="e.g. AKS node CPU spike" />
+
+          <label for="severity">Severity</label>
+          <select id="severity">
+            <option value="low">low</option>
+            <option value="medium" selected>medium</option>
+            <option value="high">high</option>
+            <option value="critical">critical</option>
+          </select>
+
+          <label for="description">Description</label>
+          <textarea id="description" rows="3" maxlength="500" placeholder="Short summary..."></textarea>
+
+          <button type="submit">Create Incident</button>
+          <div id="error"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Active Incidents</h2>
+        <div id="incident-list">Loading...</div>
+      </section>
+    </div>
+
+    <div class="links">
+      <a href="/docs" target="_blank" rel="noreferrer">OpenAPI Docs (/docs)</a>
+      <a href="/health" target="_blank" rel="noreferrer">Health (/health)</a>
+      <a href="/metrics" target="_blank" rel="noreferrer">Prometheus Metrics (/metrics)</a>
+    </div>
+  </div>
+
+  <script>
+    async function loadHealth() {
+      const dot = document.getElementById("health-dot");
+      const text = document.getElementById("health-text");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        dot.classList.add("ok");
+        text.textContent = `${data.service} v${data.version} (${data.environment})`;
+      } catch {
+        text.textContent = "API unreachable";
+      }
+    }
+
+    async function loadIncidents() {
+      const list = document.getElementById("incident-list");
+      const res = await fetch("/api/v1/incidents");
+      const items = await res.json();
+      if (!items.length) {
+        list.textContent = "No incidents logged.";
+        return;
+      }
+      list.innerHTML = "";
+      for (const item of items.slice().reverse()) {
+        const el = document.createElement("div");
+        el.className = "incident";
+        el.innerHTML = `
+          <div class="incident-top">
+            <strong>${escapeHtml(item.title)}</strong>
+            <span class="badge ${escapeHtml(item.severity)}">${escapeHtml(item.severity)}</span>
+          </div>
+          <p class="desc">${escapeHtml(item.description || "No description provided.")}</p>
+          <div class="meta">ID #${item.id} &middot; Status: ${escapeHtml(item.status)}</div>
+        `;
+        list.appendChild(el);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    document.getElementById("incident-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = document.getElementById("error");
+      err.textContent = "";
+      const payload = {
+        title: document.getElementById("title").value.trim(),
+        severity: document.getElementById("severity").value,
+        description: document.getElementById("description").value.trim()
+      };
+      try {
+        const res = await fetch("/api/v1/incidents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          err.textContent = "Failed to create incident. Check title length (3-120 chars).";
+          return;
+        }
+        e.target.reset();
+        await loadIncidents();
+      } catch {
+        err.textContent = "Network error while creating incident.";
+      }
+    });
+
+    loadHealth();
+    loadIncidents();
+  </script>
+</body>
+</html>
