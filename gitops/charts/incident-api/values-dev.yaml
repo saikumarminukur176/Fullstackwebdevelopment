@@ -8,5 +8,8 @@ env:
   APP_ENVIRONMENT: "dev"
   APP_LOG_LEVEL: "DEBUG"
 
+service:
+  type: LoadBalancer
+
 autoscaling:
   enabled: false

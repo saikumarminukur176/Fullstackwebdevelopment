@@ -6,15 +6,15 @@ metadata:
 spec:
   project: pds-incident-platform
   source:
-    repoURL: 'https://dev.azure.com/BicepTeam/FullStackWebDevelopment/_git/gitops-manifests'
+    repoURL: 'https://github.com/saikumarminukur176/Fullstackwebdevelopment.git'
     targetRevision: main
-    path: charts/incident-api
+    path: gitops/charts/incident-api
     helm:
       valueFiles:
         - values.yaml
         - values-dev.yaml
   destination:
-    server: 'https://pds-aks-dev-t7i0iy28.hcp.uksouth.azmk8s.io:443'
+    server: 'https://kubernetes.default.svc'
     namespace: incident-dev
   syncPolicy:
     automated:
