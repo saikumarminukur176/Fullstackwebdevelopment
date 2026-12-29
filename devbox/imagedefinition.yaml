@@ -1,0 +1,228 @@
+###########################################################################################
+# Purpose: Configures a Microsoft Dev Box image definition for the PDS Mock GitOps project
+#          Aligned to the Target Operating Model (Azure DevOps + Bicep + Helm + ArgoCD + AKS)
+# Last Updated: 29/12/2026
+###########################################################################################
+
+###########################################################################################
+# Basics
+###########################################################################################
+# Schema version for the image definition format
+$schema: "1.0"
+
+# Unique identifier for this image definition
+name: pds-mock-gitops-baseline-v1
+
+# Human-readable description of the environment purpose
+description: "Azure DevOps, Python 3, Docker, Bicep, Helm, ArgoCD, and AKS development environment."
+
+# Base image to use from Microsoft's catalog
+image: microsoftvisualstudio_windowsplustools_base-win11-gen2
+
+# Installation tasks to configure the development environment
+tasks:
+  ###########################################################################################
+  # SECTION: 1. Core Developer Tooling
+  ###########################################################################################
+  - name: ~/winget
+    description: "Install Visual Studio Code"
+    parameters:
+      package: "Microsoft.VisualStudioCode"
+
+  - name: ~/winget
+    description: "Install Git for Windows"
+    parameters:
+      package: "Git.Git"
+
+  - name: ~/winget
+    description: "Install PowerShell 7"
+    parameters:
+      package: "Microsoft.PowerShell"
+
+  - name: ~/winget
+    description: "Install Windows Terminal"
+    parameters:
+      package: "Microsoft.WindowsTerminal"
+
+  - name: ~/winget
+    description: "Install PuTTY"
+    parameters:
+      package: "PuTTY.PuTTY"
+
+  - name: ~/winget
+    description: "Install jq"
+    parameters:
+      package: "jqlang.jq"
+
+  ###########################################################################################
+  # SECTION: 2. Python 3 & Linux Environment (WSL2 + Ubuntu)
+  ###########################################################################################
+  - name: ~/winget
+    description: "Install Python 3.12"
+    parameters:
+      package: "Python.Python.3.12"
+
+  - name: ~/winget
+    description: "Install WSL2"
+    parameters:
+      package: "Microsoft.WSL"
+
+  - name: powershell
+    description: "Install Ubuntu distro for WSL2 (requires reboot to finish)"
+    parameters:
+      command: |
+        $ErrorActionPreference = 'Continue'
+        Write-Host "Pre-staging WSL2 Ubuntu distribution..."
+        wsl --install -d Ubuntu --no-launch
+        Write-Host "WSL2 Ubuntu staged. Complete username/password setup after first sign-in."
+
+  ###########################################################################################
+  # SECTION: 3. Container & Build Execution
+  ###########################################################################################
+  - name: ~/winget
+    description: "Install Docker Desktop"
+    parameters:
+      package: "Docker.DockerDesktop"
+
+  ###########################################################################################
+  # SECTION: 4. Infrastructure as Code & Azure Tools
+  ###########################################################################################
+  - name: ~/winget
+    description: "Install Azure CLI"
+    parameters:
+      package: "Microsoft.AzureCLI"
+
+  - name: ~/winget
+    description: "Install Bicep CLI"
+    parameters:
+      package: "Microsoft.Bicep"
+
+  ###########################################################################################
+  # SECTION: 5. Kubernetes, Helm & GitOps (AKS / ArgoCD)
+  ###########################################################################################
+  - name: ~/winget
+    description: "Install kubectl"
+    parameters:
+      package: "Kubernetes.kubectl"
+
+  - name: ~/winget
+    description: "Install Helm"
+    parameters:
+      package: "Helm.Helm"
+
+  - name: ~/winget
+    description: "Install ArgoCD CLI"
+    parameters:
+      package: "ArgoProj.ArgoCD"
+
+  ###########################################################################################
+  # SECTION: 6. Git Configuration
+  ###########################################################################################
+  - name: powershell
+    description: "Configure Git defaults"
+    parameters:
+      command: |
+        $ErrorActionPreference = 'Stop'
+        Write-Host "Configuring Git defaults..."
+        git config --global init.defaultBranch main
+        git config --global core.autocrlf true
+        git config --global pull.rebase false
+        Write-Host "Git configuration complete."
+
+  ###########################################################################################
+  # SECTION: 7. Azure CLI Extensions (Azure DevOps + Azure Monitor)
+  ###########################################################################################
+  - name: powershell
+    description: "Install Azure CLI extensions"
+    parameters:
+      command: |
+        $ErrorActionPreference = 'Continue'
+        Write-Host "Installing Azure CLI extensions..."
+        az extension add --name azure-devops --only-show-errors --yes 2>$null
+        az extension add --name application-insights --only-show-errors --yes 2>$null
+        Write-Host "Azure CLI extensions installed. Run 'az login' to authenticate."
+
+###########################################################################################
+# SECTION: User-Specific Customizations
+###########################################################################################
+userTasks:
+  - name: powershell
+    description: "Install VS Code extensions for Python, Docker, Bicep, Helm, AKS & SonarQube"
+    parameters:
+      command: |
+        Write-Host "Installing VS Code extensions..."
+        $extensionList = @(
+          'ms-python.python',
+          'ms-python.vscode-pylance',
+          'charliermarsh.ruff',
+          'ms-vscode-remote.remote-wsl',
+          'ms-azuretools.vscode-docker',
+          'ms-azuretools.vscode-azureresourcegroups',
+          'ms-azuretools.vscode-bicep',
+          'ms-kubernetes-tools.vscode-kubernetes-tools',
+          'ms-azure-devops.azure-pipelines',
+          'sonarsource.sonarlint-vscode',
+          'redhat.vscode-yaml'
+        )
+
+        $codeCmd = Join-Path $env:ProgramFiles "Microsoft VS Code\bin\code.cmd"
+        if (-not (Test-Path $codeCmd)) {
+          $codeCmd = Join-Path $env:LOCALAPPDATA "Programs\Microsoft VS Code\bin\code.cmd"
+        }
+
+        if (Test-Path $codeCmd) {
+          foreach ($ext in $extensionList) {
+            try {
+              & $codeCmd --install-extension $ext --force
+            } catch {
+              Write-Warning "Failed to install VS Code extension $ext. $_"
+            }
+          }
+        } else {
+          Write-Warning "VS Code CLI (code.cmd) not found. Launch VS Code once and rerun extension install script."
+        }
+        Write-Host "VS Code extensions installed."
+
+  - name: powershell
+    description: "Install Postman (user scope) for API testing"
+    parameters:
+      command: |
+        Write-Host "Installing Postman for the current user..."
+        $args = @(
+          "install",
+          "--id", "Postman.Postman",
+          "--exact",
+          "--scope", "user",
+          "--silent",
+          "--accept-package-agreements",
+          "--accept-source-agreements"
+        )
+        try {
+          winget @args
+        } catch {
+          Write-Warning "Failed to install Postman.Postman via winget. $_"
+        }
+
+  - name: powershell
+    description: "Display setup completion message and next steps"
+    parameters:
+      command: |
+        Write-Host "================================================="
+        Write-Host " PDS Mock GitOps Dev Box Setup Complete!"
+        Write-Host "================================================="
+        Write-Host ""
+        Write-Host "Next Steps:"
+        Write-Host "1. Restart your Dev Box to finalize WSL2 installation"
+        Write-Host "2. Launch 'wsl' to finish Ubuntu setup, then run:"
+        Write-Host "   sudo apt update && sudo apt install -y build-essential python3 python3-pip python3-venv"
+        Write-Host "3. Run 'az login' and configure Azure DevOps default org/project"
+        Write-Host "4. Start Docker Desktop and enable WSL2 integration"
+        Write-Host "5. Clone the app-service and gitops-manifests Azure Repos"
+        Write-Host "6. Verify tooling:"
+        Write-Host "   - python --version / pip --version"
+        Write-Host "   - az --version / az bicep version"
+        Write-Host "   - docker --version / helm version / kubectl version --client / argocd version --client"
+        Write-Host "   - pwsh --version / putty"
+        Write-Host ""
+        Write-Host "Happy coding!"
+        Write-Host "================================================="

@@ -1,0 +1,16 @@
+replicaCount: 2
+
+image:
+  tag: "1.0.0"
+  # Promote the exact digest approved from dev via PR
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+
+env:
+  APP_ENVIRONMENT: "test"
+  APP_LOG_LEVEL: "INFO"
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70

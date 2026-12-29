@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: incident-api-test
+  namespace: argocd
+spec:
+  project: pds-incident-platform
+  source:
+    repoURL: 'https://dev.azure.com/BicepTeam/FullStackWebDevelopment/_git/gitops-manifests'
+    targetRevision: main
+    path: charts/incident-api
+    helm:
+      valueFiles:
+        - values.yaml
+        - values-test.yaml
+  destination:
+    server: 'https://<aks-test-api-server>'
+    namespace: incident-test
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

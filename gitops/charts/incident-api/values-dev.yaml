@@ -1,0 +1,12 @@
+replicaCount: 1
+
+image:
+  tag: "1.0.0"
+  digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+
+env:
+  APP_ENVIRONMENT: "dev"
+  APP_LOG_LEVEL: "DEBUG"
+
+autoscaling:
+  enabled: false

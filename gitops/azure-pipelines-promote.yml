@@ -1,0 +1,67 @@
+# Manual/scheduled promotion pipeline for the gitops-manifests Azure Repo
+# Promotes the EXACT immutable image digest currently deployed in Dev to Test via an approved PR.
+trigger: none
+pr: none
+
+pool:
+  name: 'ManagedDevOpsPool'
+
+variables:
+  - name: devValuesFile
+    value: 'charts/incident-api/values-dev.yaml'
+  - name: testValuesFile
+    value: 'charts/incident-api/values-test.yaml'
+  - name: gitopsRepoName
+    value: 'gitops-manifests'
+
+stages:
+  - stage: PromoteDevToTest
+    displayName: 'Promote Dev Image Digest to Test (via PR)'
+    jobs:
+      - job: OpenPromotionPR
+        displayName: 'Copy digest from values-dev.yaml to values-test.yaml'
+        steps:
+          - checkout: self
+            persistCredentials: true
+
+          - bash: |
+              set -euo pipefail
+
+              DEV_TAG=$(grep -E '^\s*tag:' "$(devValuesFile)" | head -n1 | sed -E 's/.*tag:\s*"([^"]+)".*/\1/')
+              DEV_DIGEST=$(grep -E '^\s*digest:' "$(devValuesFile)" | head -n1 | sed -E 's/.*digest:\s*"([^"]+)".*/\1/')
+              TEST_DIGEST=$(grep -E '^\s*digest:' "$(testValuesFile)" | head -n1 | sed -E 's/.*digest:\s*"([^"]+)".*/\1/')
+
+              if [ -z "$DEV_TAG" ] || [[ "$DEV_DIGEST" != sha256:* ]]; then
+                echo "##vso[task.logissue type=error]Invalid Dev tag ('$DEV_TAG') or digest ('$DEV_DIGEST')."
+                exit 1
+              fi
+
+              if [ "$DEV_DIGEST" = "$TEST_DIGEST" ]; then
+                echo "Test already runs the same digest ($DEV_DIGEST). Nothing to promote."
+                exit 0
+              fi
+
+              BRANCH="promote/test-${DEV_TAG}-$(Build.BuildId)"
+              git config user.email "azure-pipelines@example.local"
+              git config user.name "Azure Pipelines Bot"
+              git checkout -b "$BRANCH"
+
+              sed -i "s|tag: \".*\"|tag: \"${DEV_TAG}\"|" "$(testValuesFile)"
+              sed -i "s|digest: \".*\"|digest: \"${DEV_DIGEST}\"|" "$(testValuesFile)"
+
+              git add "$(testValuesFile)"
+              git commit -m "chore(test): promote pds-incident-api ${DEV_TAG} (${DEV_DIGEST}) from dev"
+              git push origin "$BRANCH"
+
+              az extension add --name azure-devops --only-show-errors
+              az repos pr create \
+                --repository "$(gitopsRepoName)" \
+                --source-branch "$BRANCH" \
+                --target-branch main \
+                --title "Promote pds-incident-api ${DEV_TAG} to AKS Test" \
+                --description "Promotes the exact immutable image digest \`${DEV_DIGEST}\` from Dev to Test. Approve and merge to trigger ArgoCD sync to AKS Test." \
+                --org "$(System.CollectionUri)" \
+                --project "$(System.TeamProject)"
+            displayName: 'Open Dev -> Test promotion PR'
+            env:
+              AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
